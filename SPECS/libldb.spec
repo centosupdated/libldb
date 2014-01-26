@@ -9,7 +9,7 @@
 
 Name: libldb
 Version: 1.1.16
-Release: 2%{?dist}
+Release: 4%{?dist}
 Group: Development/Libraries
 Summary: A schema-less, ldap like, API and database
 Requires: libtalloc%{?_isa} >= %{talloc_version}
@@ -177,6 +177,12 @@ rm -rf %{buildroot}
 %postun -n pyldb -p /sbin/ldconfig
 
 %changelog
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 1.1.16-4
+- Mass rebuild 2014-01-24
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 1.1.16-3
+- Mass rebuild 2013-12-27
+
 * Mon Jul 08 2013 Jakub Hrozek <jhrozek@redhat.com> - 1.1.16-2
 - Make the Requires arch-specific
 
