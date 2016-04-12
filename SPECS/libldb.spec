@@ -8,8 +8,8 @@
 %define tevent_version 0.9.24
 
 Name: libldb
-Version: 1.1.20
-Release: 1%{?dist}.2
+Version: 1.1.25
+Release: 1%{?dist}
 Group: Development/Libraries
 Summary: A schema-less, ldap like, API and database
 Requires: libtalloc%{?_isa} >= %{talloc_version}
@@ -42,11 +42,6 @@ Provides: bundled(libreplace)
 Provides: bundled(libtdb_compat)
 
 # Patches
-Patch0001:  ldb_canon_zero.patch
-Patch0002:  ldb_binary_cmp.patch
-Patch0003:  ldb_dn_escape_fix.patch
-Patch0004:  ldb_dn_escape_no_strlen.patch
-Patch0005:  ldb_dn_explode_no_strlen.patch
 
 %description
 An extensible library that implements an LDAP like API to access remote LDAP
@@ -91,11 +86,6 @@ Development files for the Python bindings for the LDB library
 
 %prep
 %setup -q -n ldb-%{version}
-%patch0001 -p3 -b .ldb_canon_zero
-%patch0002 -p3 -b .ldb_binary_cmp
-%patch0003 -p3 -b .ldb_dn_escape_fix
-%patch0004 -p3 -b .ldb_dn_escape_no_strlen
-%patch0005 -p3 -b .ldb_dn_explode_no_strlen
 
 %build
 
@@ -175,6 +165,7 @@ rm -rf %{buildroot}
 %defattr(-,root,root,-)
 %{python_sitearch}/ldb.so
 %{_libdir}/libpyldb-util.so.1*
+%{python_sitearch}/_ldb_text.py*
 
 %files -n pyldb-devel
 %defattr(-,root,root,-)
@@ -187,6 +178,10 @@ rm -rf %{buildroot}
 %postun -n pyldb -p /sbin/ldconfig
 
 %changelog
+* Fri Apr  1 2016 Jakub Hrozek <jhrozek@redhat.com> - 1.1.25-1
+- Rebase libldb to 1.1.25
+- Related: rhbz#1322690
+
 * Mon Dec 14 2015 Jakub Hrozek <jhrozek@redhat.com> - 1.1.20-1.2
 - Resolves: rhbz#1290714 - CVE-2015-5330 libldb: samba: Remote memory read
                            in Samba LDAP server [rhel-7.2.z]
