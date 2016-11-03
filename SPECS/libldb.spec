@@ -8,7 +8,7 @@
 %define tevent_version 0.9.24
 
 Name: libldb
-Version: 1.1.25
+Version: 1.1.26
 Release: 1%{?dist}
 Group: Development/Libraries
 Summary: A schema-less, ldap like, API and database
@@ -178,19 +178,23 @@ rm -rf %{buildroot}
 %postun -n pyldb -p /sbin/ldconfig
 
 %changelog
+* Thu Jun  9 2016 Jakub Hrozek <jhrozek@redhat.com> - 1.1.26-1
+- Resolves: rhbz#1320253 - Rebase libldb to version 1.1.26
+
 * Fri Apr  1 2016 Jakub Hrozek <jhrozek@redhat.com> - 1.1.25-1
 - Rebase libldb to 1.1.25
-- Related: rhbz#1322690
+- Remove upstreamed patches
+- Related: rhbz#1322691
 
-* Mon Dec 14 2015 Jakub Hrozek <jhrozek@redhat.com> - 1.1.20-1.2
-- Resolves: rhbz#1290714 - CVE-2015-5330 libldb: samba: Remote memory read
-                           in Samba LDAP server [rhel-7.2.z]
+* Mon Dec 14 2015 Jakub Hrozek <jhrozek@redhat.com> - 1.1.20-3
+- Resolves: rhbz#1290715 - CVE-2015-5330 libldb: samba: Remote memory read
+                           in Samba LDAP server [rhel-7.3]
 - Remove the patch from the previous commit, it doesn't fix a remotely
   eploitable issue. Add patches from upstream #11636 instead.
 
-* Mon Dec 14 2015 Jakub Hrozek <jhrozek@redhat.com> - 1.1.20-1.1
-- Resolves: rhbz#1290714 - CVE-2015-5330 libldb: samba: Remote memory read
-                           in Samba LDAP server [rhel-7.2.z]
+* Mon Dec 14 2015 Jakub Hrozek <jhrozek@redhat.com> - 1.1.20-2
+- Resolves: rhbz#1290715 - CVE-2015-5330 libldb: samba: Remote memory read
+                           in Samba LDAP server [rhel-7.3]
 
 * Wed Jun  3 2015 Jakub Hrozek <jhrozek@redhat.com> - 1.1.20-1
 - Related: rhbz#1226047 - Rebase libldb to at least 1.1.20 in RHEL-7.2
