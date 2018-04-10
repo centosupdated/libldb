@@ -8,7 +8,7 @@
 %define tevent_version 0.9.24
 
 Name: libldb
-Version: 1.1.29
+Version: 1.2.2
 Release: 1%{?dist}
 Group: Development/Libraries
 Summary: A schema-less, ldap like, API and database
@@ -91,7 +91,7 @@ Development files for the Python bindings for the LDB library
 
 %configure --disable-rpath \
            --disable-rpath-install \
-           --bundled-libraries=NONE \
+           --bundled-libraries=cmocka \
            --builtin-libraries=replace \
            --with-modulesdir=%{_libdir}/ldb/modules \
            --with-privatelibdir=%{_libdir}/ldb
@@ -105,6 +105,7 @@ doxygen Doxyfile
 make install DESTDIR=%{buildroot}
 
 rm -f %{buildroot}%{_libdir}/libldb.a
+rm -f %{buildroot}%{_libdir}/ldb/libcmocka-ldb.so
 
 # Shared libraries need to be marked executable for
 # rpmbuild to strip them and include them in debuginfo
@@ -178,6 +179,10 @@ rm -rf %{buildroot}
 %postun -n pyldb -p /sbin/ldconfig
 
 %changelog
+* Sun Oct 15 2017 Jakub Hrozek <jhrozek@redhat.com> - 1.2.2-1
+- Resolves: rhbz#1470056 - Rebase libldb to enable samba rebase to
+                           version 4.7.x
+
 * Tue Feb 14 2017 Jakub Hrozek <jhrozek@redhat.com> - 1.1.29-1
 - Resolves: rhbz#1393810 - Rebase libldb to enable samba rebase to
                            version 4.6.x
