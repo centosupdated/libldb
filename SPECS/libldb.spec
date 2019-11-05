@@ -1,19 +1,9 @@
-%{!?__python2:        %global __python2 /usr/bin/python2}
-%{!?python2_sitelib:  %global python2_sitelib %(%{__python} -c "from distutils.sysconfig import get_python_lib; print(get_python_lib())")}
-%{!?python2_sitearch: %global python2_sitearch %(%{__python} -c "from distutils.sysconfig import get_python_lib; print(get_python_lib(1))")}
-
-%if 0%{?fedora} || 0%{?rhel} > 7
-%global with_python3 1
-%else
-%global with_python3 0
-%endif
-
-%global talloc_version 2.1.11
-%global tdb_version 1.3.14
-%global tevent_version 0.9.36
+%global talloc_version 2.1.16
+%global tdb_version 1.3.18
+%global tevent_version 0.9.39
 
 Name: libldb
-Version: 1.4.2
+Version: 1.5.4
 Release: 2%{?dist}
 Summary: A schema-less, ldap like, API and database
 Requires: libtalloc%{?_isa} >= %{talloc_version}
@@ -35,26 +25,23 @@ BuildRequires: lmdb-devel >= 0.9.16
 BuildRequires: popt-devel
 BuildRequires: libxslt
 BuildRequires: docbook-style-xsl
-BuildRequires: python2-devel
-BuildRequires: python2-tdb
-BuildRequires: python2-talloc-devel
-BuildRequires: python2-tevent
 BuildRequires: doxygen
 BuildRequires: openldap-devel
 BuildRequires: libcmocka-devel
 
 Provides: bundled(libreplace)
 
-%if 0%{?with_python3}
 BuildRequires: python3-devel
 BuildRequires: python3-tdb
 BuildRequires: python3-talloc-devel
 BuildRequires: python3-tevent
-%endif
+
+Obsoletes: python2-ldb < %{version}-%{release}
+Obsoletes: python2-ldb-devel < %{version}-%{release}
+Obsoletes: python2-ldb-debuginfo < %{version}-%{release}
 
 # Patches
-Patch0001: fstack_flags.patch
-Patch0002: 0002-ldb-Run-at-least-some-tests-on-32-bit-machines.patch
+Patch0001: cmocka-relax-minimal-version.patch
 
 %description
 An extensible library that implements an LDAP like API to access remote LDAP
@@ -78,44 +65,6 @@ Requires: pkgconfig
 %description devel
 Header files needed to develop programs that link against the LDB library.
 
-%package -n python2-ldb
-Summary: Python bindings for the LDB library
-Requires: libldb%{?_isa} = %{version}-%{release}
-Requires: python2-tdb%{?_isa} >= %{tdb_version}
-
-Provides: pyldb = %{version}-%{release}
-Provides: pyldb%{?_isa} = %{version}-%{release}
-Obsoletes: pyldb < 1.1.26-2
-%{?python_provide:%python_provide python2-ldb}
-
-%description -n python2-ldb
-Python bindings for the LDB library
-
-%package -n python2-ldb-devel
-Summary: Development files for the Python bindings for the LDB library
-Requires: python2-ldb%{?_isa} = %{version}-%{release}
-Requires: python-ldb-devel-common%{?_isa} = %{version}-%{release}
-
-Provides: pyldb-devel = %{version}-%{release}
-Provides: pyldb-devel%{?_isa} = %{version}-%{release}
-Obsoletes: pyldb-devel < 1.1.26-2
-%{?python_provide:%python_provide python2-ldb-devel}
-
-%description -n python2-ldb-devel
-Development files for the Python bindings for the LDB library
-
-%package -n python-ldb-devel-common
-Summary: Common development files for the Python bindings for the LDB library
-
-Provides: pyldb-devel%{?_isa} = %{version}-%{release}
-%{?python_provide:%python_provide python2-ldb-devel}
-
-%description -n python-ldb-devel-common
-Development files for the Python bindings for the LDB library.
-This package includes files that aren't specific to a Python version.
-
-%if 0%{?with_python3}
-
 %package -n python3-ldb
 Summary: Python bindings for the LDB library
 Requires: libldb%{?_isa} = %{version}-%{release}
@@ -129,54 +78,35 @@ Python bindings for the LDB library
 %package -n python3-ldb-devel
 Summary: Development files for the Python bindings for the LDB library
 Requires: python3-ldb%{?_isa} = %{version}-%{release}
-Requires: python-ldb-devel-common%{?_isa} = %{version}-%{release}
+Obsoletes: python-ldb-devel-common < %{version}-%{release}
 
 %{?python_provide:%python_provide python3-ldb-devel}
 
 %description -n python3-ldb-devel
 Development files for the Python bindings for the LDB library
 
-%endif
-
 %prep
 %setup -q -n ldb-%{version}
 %patch0001 -p1
-%patch0002 -p3
 
 %build
-
-%if 0%{?with_python3}
-PY3_CONFIG_FLAGS=--extra-python=%{__python3}
-%else
-PY3_CONFIG_FLAGS=""
-%endif
-
-# workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1217376
-export python_LDFLAGS=""
-
-# Use Python 2 for the waf buildscript
-pathfix.py -n -p -i %{__python2} buildtools/bin/waf
-export RHEL_ALLOW_PYTHON2_FOR_BUILD=1
-export PYTHON=%{__python2}
-
 %configure --disable-rpath \
            --disable-rpath-install \
            --bundled-libraries=NONE \
            --builtin-libraries=replace \
            --with-modulesdir=%{_libdir}/ldb/modules \
            --without-ldb-lmdb \
-           $PY3_CONFIG_FLAGS \
            --with-privatelibdir=%{_libdir}/ldb
 
 make %{?_smp_mflags} V=1
 doxygen Doxyfile
 
 %check
-export RHEL_ALLOW_PYTHON2_FOR_BUILD=1
-make %{?_smp_mflags} check
+# jhrozek 2019-05-03: Looks like ldb test suite does not work
+# when ldb is compiled --without-ldb-lmdb
+# make %{?_smp_mflags} check
 
 %install
-export RHEL_ALLOW_PYTHON2_FOR_BUILD=1
 make install DESTDIR=$RPM_BUILD_ROOT
 
 rm -f $RPM_BUILD_ROOT%{_libdir}/libldb.a
@@ -198,6 +128,8 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %dir %{_libdir}/ldb
 %{_libdir}/libldb.so.*
 %{_libdir}/ldb/libldb-key-value.so
+%{_libdir}/ldb/libldb-tdb-err-map.so
+%{_libdir}/ldb/libldb-tdb-int.so
 # lmdb is not supported on 32 bit architectures
 %if 0%{?__isa_bits} == 64 && ! 0%{?rhel}
 %{_libdir}/ldb/libldb-mdb-int.so
@@ -233,23 +165,6 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %{_mandir}/man3/ldb*.gz
 %{_mandir}/man3/ldif*.gz
 
-%files -n python2-ldb
-%{python2_sitearch}/ldb.so
-%{_libdir}/libpyldb-util.so.1*
-%{python2_sitearch}/_ldb_text.py*
-
-%files -n python2-ldb-devel
-%{_libdir}/libpyldb-util.so
-%{_libdir}/pkgconfig/pyldb-util.pc
-
-%files -n python-ldb-devel-common
-%{_includedir}/pyldb.h
-%{_mandir}/man*/Py*.gz
-
-%ldconfig_scriptlets -n python2-ldb
-
-%if 0%{?with_python3}
-
 %files -n python3-ldb
 %{python3_sitearch}/ldb.cpython-*.so
 %{_libdir}/libpyldb-util.cpython-*.so.1*
@@ -259,12 +174,21 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %files -n python3-ldb-devel
 %{_libdir}/libpyldb-util.cpython-*.so
 %{_libdir}/pkgconfig/pyldb-util.cpython-*.pc
+%{_includedir}/pyldb.h
+%{_mandir}/man*/Py*.gz
 
 %ldconfig_scriptlets -n python3-ldb
 
-%endif
-
 %changelog
+* Tue May  7 2019 Jakub Hrozek <jhrozek@redhat.com> - 1.5.4-2
+- Fix some python2-related upgrade issues
+- Related: rhbz#1567115 - libldb: Drop Python 2 subpackages from RHEL 8
+
+* Wed Apr 24 2019 Jakub Hrozek <jhrozek@redhat.com> - 1.5.4-1
+- Resolves: rhbz#1684582 - Rebase libldb to version 1.5.4 for Samba
+- Resolves: rhbz#1567115 - libldb: Drop Python 2 subpackages from RHEL 8
+- Resolves: rhbz#1597243 - libldb uses Python 2 to build.
+
 * Thu Sep 20 2018 Jakub Hrozek <jhrozek@redhat.com> - 1.4.2-2
 - Resolves: rhbz#1624132 - Review annocheck distro flag failures in libldb
 
