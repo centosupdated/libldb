@@ -1,10 +1,10 @@
-%global talloc_version 2.2.0
-%global tdb_version 1.4.2
-%global tevent_version 0.10.0
+%global talloc_version 2.3.1
+%global tdb_version 1.4.3
+%global tevent_version 0.10.2
 
 Name: libldb
-Version: 2.0.7
-Release: 3%{?dist}
+Version: 2.1.3
+Release: 2%{?dist}
 Summary: A schema-less, ldap like, API and database
 Requires: libtalloc%{?_isa} >= %{talloc_version}
 Requires: libtdb%{?_isa} >= %{tdb_version}
@@ -41,6 +41,8 @@ Obsoletes: python2-ldb-devel < %{version}-%{release}
 Obsoletes: python2-ldb-debuginfo < %{version}-%{release}
 
 # Patches
+
+Patch0001: CVE-2020-10730.patch
 
 %description
 An extensible library that implements an LDAP like API to access remote LDAP
@@ -85,7 +87,7 @@ Obsoletes: python-ldb-devel-common < %{version}-%{release}
 Development files for the Python bindings for the LDB library
 
 %prep
-%autosetup -n ldb-%{version} -p1
+%autosetup -n ldb-%{version} -p3
 
 %build
 %configure --disable-rpath \
@@ -178,6 +180,12 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %ldconfig_scriptlets -n python3-ldb
 
 %changelog
+* Wed Jun 24 2020 Isaac Boukris <iboukris@redhat.com> - 2.1.3-2
+- Resolves: rhbz#1849615 - Fix CVE-2020-10730 use-after-free
+
+* Tue Jun 2 2020 Isaac Boukris <iboukris@redhat.com> - 2.1.3-1
+- Resolves: rhbz#1817567 - Rebase libldb to 2.1.3 for samba
+
 * Tue Nov 26 2019 Isaac Boukris <iboukris@redhat.com> - 2.0.7-3
 - Resolves: rhbz#1754423 - Rebase libldb to 2.0.7 version for samba
 - Related: rhbz#1754423 - Fix sssd tests (ldb)
