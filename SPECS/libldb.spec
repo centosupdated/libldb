@@ -26,7 +26,7 @@
 
 Name: libldb
 Version: 2.2.0
-Release: 1%{?dist}
+Release: 2%{?dist}
 Summary: A schema-less, ldap like, API and database
 Requires: libtalloc%{?_isa} >= %{talloc_version}
 Requires: libtdb%{?_isa} >= %{tdb_version}
@@ -42,6 +42,7 @@ Source2: ldb.keyring
 Patch0001: 0001-PATCH-wafsamba-Fix-few-SyntaxWarnings-caused-by-regu.patch
 # Fix FTBFS / Increase the over-estimation for sparse files
 Patch0002: 1420.patch
+Patch0003: CVE-2021-20277.patch
 
 BuildRequires: gcc
 BuildRequires: libtalloc-devel >= %{talloc_version}
@@ -214,6 +215,9 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %endif
 
 %changelog
+* Wed Mar 24 2021 Andreas Schneider <asn@redhat.com> - 2.2.0-2
+* resolves: rhbz#1941515 - Fixed CVE-2021-20277
+
 * Mon Nov 9 2020 Isaac Boukris <iboukris@redhat.com> - 2.2.0-1
 - Resolves: rhbz#1878114 - Rebase libldb to the version required by Samba
 - Resolves: rhbz#1794349 - Build libldb with lmdb support
