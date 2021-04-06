@@ -1,3 +1,4 @@
+%define __python %{__python2}
 %if ! (0%{?fedora} > 12 || 0%{?rhel} > 5)
 %{!?python_sitelib: %global python_sitelib %(%{__python} -c "from distutils.sysconfig import get_python_lib; print(get_python_lib())")}
 %{!?python_sitearch: %global python_sitearch %(%{__python} -c "from distutils.sysconfig import get_python_lib; print(get_python_lib(1))")}
@@ -9,7 +10,7 @@
 
 Name: libldb
 Version: 1.5.4
-Release: 1%{?dist}
+Release: 2%{?dist}
 Group: Development/Libraries
 Summary: A schema-less, ldap like, API and database
 Requires: libtalloc%{?_isa} >= %{talloc_version}
@@ -18,6 +19,8 @@ Requires: libtevent%{?_isa} >= %{tevent_version}
 License: LGPLv3+
 URL: http://ldb.samba.org/
 Source: http://samba.org/ftp/ldb/ldb-%{version}.tar.gz
+
+Patch0: CVE-2021-20277.patch
 
 BuildRequires: libtalloc-devel >= %{talloc_version}
 BuildRequires: libtdb-devel >= %{tdb_version}
@@ -86,6 +89,8 @@ Development files for the Python bindings for the LDB library
 
 %prep
 %setup -q -n ldb-%{version}
+
+%patch0 -p3 -b .CVE-2021-20277
 
 %build
 
@@ -185,6 +190,9 @@ rm -rf %{buildroot}
 %postun -n pyldb -p /sbin/ldconfig
 
 %changelog
+* Tue Mar 23 2021 Andreas Schneider <asn@redhat.com> - 1.5.4-2
+- resolves: #1941511 - Fix CVE-2021-20277
+
 * Thu Aug  1 2019 Jakub Hrozek <jhrozek@redhat.com> - 1.5.4-1
 - Resolves: rhbz#1736013 - Rebase libldb to version 1.5.4 for Samba
 
