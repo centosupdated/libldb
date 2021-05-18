@@ -1,49 +1,76 @@
+%if ((0%{?fedora} || 0%{?rhel} > 7 || 0%{?epel} > 6))
+
+# lmdb is not supported on 32 bit architectures
+# also disabled on aarch64 for now, due to #1897082
+%ifarch s390x x86_64
+%bcond_without lmdb
+%else
+%bcond_with lmdb
+#endif arch
+%endif
+
+%else
+%bcond_with lmdb
+#endif fedora || rhel || epel
+%endif
+
+%if 0%{?fedora} || 0%{?rhel} > 7
+%bcond_without python3
+%else
+%bcond_with python3
+%endif
+
 %global talloc_version 2.3.1
 %global tdb_version 1.4.3
 %global tevent_version 0.10.2
 
 Name: libldb
-Version: 2.1.3
-Release: 3%{?dist}
+Version: 2.2.0
+Release: 2%{?dist}
 Summary: A schema-less, ldap like, API and database
 Requires: libtalloc%{?_isa} >= %{talloc_version}
 Requires: libtdb%{?_isa} >= %{tdb_version}
 Requires: libtevent%{?_isa} >= %{tevent_version}
 License: LGPLv3+
 URL: http://ldb.samba.org/
-Source: http://samba.org/ftp/ldb/ldb-%{version}.tar.gz
+Source0: https://www.samba.org/ftp/ldb/ldb-%{version}.tar.gz
+Source1: https://www.samba.org/ftp/ldb/ldb-%{version}.tar.asc
+# gpg2 --no-default-keyring --keyring ./ldb.keyring --recv-keys 9147A339719518EE9011BCB54793916113084025
+Source2: ldb.keyring
+
+# Patches
+Patch0001: 0001-PATCH-wafsamba-Fix-few-SyntaxWarnings-caused-by-regu.patch
+# Fix FTBFS / Increase the over-estimation for sparse files
+Patch0002: 1420.patch
+Patch0003: CVE-2021-20277.patch
 
 BuildRequires: gcc
 BuildRequires: libtalloc-devel >= %{talloc_version}
 BuildRequires: libtdb-devel >= %{tdb_version}
 BuildRequires: libtevent-devel >= %{tevent_version}
-
-%if ! 0%{?rhel}
+%if %{with lmdb}
 BuildRequires: lmdb-devel >= 0.9.16
 %endif
-
 BuildRequires: popt-devel
 BuildRequires: libxslt
 BuildRequires: docbook-style-xsl
-BuildRequires: doxygen
-BuildRequires: openldap-devel
-BuildRequires: libcmocka-devel
-
-Provides: bundled(libreplace)
-
+%if %{with python3}
 BuildRequires: python3-devel
 BuildRequires: python3-tdb
 BuildRequires: python3-talloc-devel
 BuildRequires: python3-tevent
+#endif with python
+%endif
+BuildRequires: doxygen
+BuildRequires: openldap-devel
+BuildRequires: libcmocka-devel
+BuildRequires: gnupg2
+
+Provides: bundled(libreplace)
 
 Obsoletes: python2-ldb < %{version}-%{release}
 Obsoletes: python2-ldb-devel < %{version}-%{release}
 Obsoletes: python2-ldb-debuginfo < %{version}-%{release}
-
-# Patches
-
-Patch0001: CVE-2020-10730.patch
-Patch0002: CVE-2021-20277.patch
 
 %description
 An extensible library that implements an LDAP like API to access remote LDAP
@@ -67,6 +94,7 @@ Requires: pkgconfig
 %description devel
 Header files needed to develop programs that link against the LDB library.
 
+%if %{with python3}
 %package -n python3-ldb
 Summary: Python bindings for the LDB library
 Requires: libldb%{?_isa} = %{version}-%{release}
@@ -86,41 +114,45 @@ Obsoletes: python-ldb-devel-common < %{version}-%{release}
 
 %description -n python3-ldb-devel
 Development files for the Python bindings for the LDB library
+#endif with python
+%endif
 
 %prep
-%autosetup -n ldb-%{version} -p3
+%autosetup -n ldb-%{version} -p1
 
 %build
+zcat %{SOURCE0} | gpgv2 --quiet --keyring %{SOURCE2} %{SOURCE1} -
+
+# workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1217376
+export python_LDFLAGS=""
+
 %configure --disable-rpath \
            --disable-rpath-install \
            --bundled-libraries=NONE \
            --builtin-libraries=replace \
            --with-modulesdir=%{_libdir}/ldb/modules \
+%if %{without lmdb}
            --without-ldb-lmdb \
+%endif
            --with-privatelibdir=%{_libdir}/ldb
 
-make %{?_smp_mflags} V=1
+%make_build
 doxygen Doxyfile
 
+%if %{with lmdb}
 %check
-# jhrozek 2019-05-03: Looks like ldb test suite does not work
-# when ldb is compiled --without-ldb-lmdb
-# make %{?_smp_mflags} check
+make %{?_smp_mflags} check
+#endif with lmdb
+%endif
 
 %install
-make install DESTDIR=$RPM_BUILD_ROOT
-
-rm -f $RPM_BUILD_ROOT%{_libdir}/libldb.a
-
-# Shared libraries need to be marked executable for
-# rpmbuild to strip them and include them in debuginfo
-find $RPM_BUILD_ROOT -name "*.so*" -exec chmod -c +x {} \;
+%make_install
 
 # Install API docs
 cp -a apidocs/man/* $RPM_BUILD_ROOT/%{_mandir}
 
-# LDB 1.1.8+ bug: remove manpage named after full
-# file path
+# bug: remove manpage named after full file path
+# not needed with el8+ and fc28+
 rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 
 %ldconfig_scriptlets
@@ -131,8 +163,7 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %{_libdir}/ldb/libldb-key-value.so
 %{_libdir}/ldb/libldb-tdb-err-map.so
 %{_libdir}/ldb/libldb-tdb-int.so
-# lmdb is not supported on 32 bit architectures
-%if 0%{?__isa_bits} == 64 && ! 0%{?rhel}
+%if %{with lmdb}
 %{_libdir}/ldb/libldb-mdb-int.so
 %endif
 %dir %{_libdir}/ldb/modules
@@ -166,9 +197,10 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %{_mandir}/man3/ldb*.gz
 %{_mandir}/man3/ldif*.gz
 
+%if %{with python3}
 %files -n python3-ldb
 %{python3_sitearch}/ldb.cpython-*.so
-%{_libdir}/libpyldb-util.cpython-*.so.*
+%{_libdir}/libpyldb-util.cpython-*.so.2*
 %{python3_sitearch}/_ldb_text.py
 %{python3_sitearch}/__pycache__/_ldb_text.cpython-*.py*
 
@@ -179,10 +211,16 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %{_mandir}/man*/Py*.gz
 
 %ldconfig_scriptlets -n python3-ldb
+#endif with python
+%endif
 
 %changelog
-* Wed Mar 24 2021 Andreas Schneider <asn@redhat.com> - 2.1.3-3
-- resolves: rhbz#1941514 - Fix CVE-2021-20277
+* Wed Mar 24 2021 Andreas Schneider <asn@redhat.com> - 2.2.0-2
+* resolves: rhbz#1941515 - Fixed CVE-2021-20277
+
+* Mon Nov 9 2020 Isaac Boukris <iboukris@redhat.com> - 2.2.0-1
+- Resolves: rhbz#1878114 - Rebase libldb to the version required by Samba
+- Resolves: rhbz#1794349 - Build libldb with lmdb support
 
 * Wed Jun 24 2020 Isaac Boukris <iboukris@redhat.com> - 2.1.3-2
 - Resolves: rhbz#1849615 - Fix CVE-2020-10730 use-after-free
