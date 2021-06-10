@@ -1,8 +1,7 @@
 %if ((0%{?fedora} || 0%{?rhel} > 7 || 0%{?epel} > 6))
 
 # lmdb is not supported on 32 bit architectures
-# also disabled on aarch64 for now, due to #1897082
-%ifarch s390x x86_64
+%ifarch aarch64 s390x x86_64
 %bcond_without lmdb
 %else
 %bcond_with lmdb
@@ -25,8 +24,8 @@
 %global tevent_version 0.10.2
 
 Name: libldb
-Version: 2.2.0
-Release: 2%{?dist}
+Version: 2.3.0
+Release: 1%{?dist}
 Summary: A schema-less, ldap like, API and database
 Requires: libtalloc%{?_isa} >= %{talloc_version}
 Requires: libtdb%{?_isa} >= %{tdb_version}
@@ -37,12 +36,13 @@ Source0: https://www.samba.org/ftp/ldb/ldb-%{version}.tar.gz
 Source1: https://www.samba.org/ftp/ldb/ldb-%{version}.tar.asc
 # gpg2 --no-default-keyring --keyring ./ldb.keyring --recv-keys 9147A339719518EE9011BCB54793916113084025
 Source2: ldb.keyring
+# binary diffs are not supported
+# https://gitlab.com/samba-team/samba/-/merge_requests/1920
+Source3: fixed-guidindexpackv1.ldb
 
 # Patches
 Patch0001: 0001-PATCH-wafsamba-Fix-few-SyntaxWarnings-caused-by-regu.patch
-# Fix FTBFS / Increase the over-estimation for sparse files
-Patch0002: 1420.patch
-Patch0003: CVE-2021-20277.patch
+Patch0002: ldb-2.3.0-fix-tests-on-aarch64.patch
 
 BuildRequires: gcc
 BuildRequires: libtalloc-devel >= %{talloc_version}
@@ -65,12 +65,13 @@ BuildRequires: doxygen
 BuildRequires: openldap-devel
 BuildRequires: libcmocka-devel
 BuildRequires: gnupg2
+BuildRequires: make
 
 Provides: bundled(libreplace)
+Obsoletes: python2-ldb < 2.0.5-1
+Obsoletes: python2-ldb-devel < 2.0.5-1
+Obsoletes: pyldb < 1.1.26-2
 
-Obsoletes: python2-ldb < %{version}-%{release}
-Obsoletes: python2-ldb-devel < %{version}-%{release}
-Obsoletes: python2-ldb-debuginfo < %{version}-%{release}
 
 %description
 An extensible library that implements an LDAP like API to access remote LDAP
@@ -89,10 +90,19 @@ Requires: libldb%{?_isa} = %{version}-%{release}
 Requires: libtdb-devel%{?_isa} >= %{tdb_version}
 Requires: libtalloc-devel%{?_isa} >= %{talloc_version}
 Requires: libtevent-devel%{?_isa} >= %{tevent_version}
-Requires: pkgconfig
 
 %description devel
 Header files needed to develop programs that link against the LDB library.
+
+%package -n python-ldb-devel-common
+Summary: Common development files for the Python bindings for the LDB library
+
+Provides: pyldb-devel%{?_isa} = %{version}-%{release}
+%{?python_provide:%python_provide python2-ldb-devel}
+
+%description -n python-ldb-devel-common
+Development files for the Python bindings for the LDB library.
+This package includes files that aren't specific to a Python version.
 
 %if %{with python3}
 %package -n python3-ldb
@@ -108,7 +118,7 @@ Python bindings for the LDB library
 %package -n python3-ldb-devel
 Summary: Development files for the Python bindings for the LDB library
 Requires: python3-ldb%{?_isa} = %{version}-%{release}
-Obsoletes: python-ldb-devel-common < %{version}-%{release}
+Requires: python-ldb-devel-common%{?_isa} = %{version}-%{release}
 
 %{?python_provide:%python_provide python3-ldb-devel}
 
@@ -118,11 +128,13 @@ Development files for the Python bindings for the LDB library
 %endif
 
 %prep
+zcat %{SOURCE0} | gpgv2 --quiet --keyring %{SOURCE2} %{SOURCE1} -
 %autosetup -n ldb-%{version} -p1
 
-%build
-zcat %{SOURCE0} | gpgv2 --quiet --keyring %{SOURCE2} %{SOURCE1} -
+# binary diffs are not supported
+cp -f %{SOURCE3} tests/guidindexpackv1.ldb
 
+%build
 # workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1217376
 export python_LDFLAGS=""
 
@@ -197,6 +209,10 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %{_mandir}/man3/ldb*.gz
 %{_mandir}/man3/ldif*.gz
 
+%files -n python-ldb-devel-common
+%{_includedir}/pyldb.h
+%{_mandir}/man*/Py*.gz
+
 %if %{with python3}
 %files -n python3-ldb
 %{python3_sitearch}/ldb.cpython-*.so
@@ -207,16 +223,18 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %files -n python3-ldb-devel
 %{_libdir}/libpyldb-util.cpython-*.so
 %{_libdir}/pkgconfig/pyldb-util.cpython-*.pc
-%{_includedir}/pyldb.h
-%{_mandir}/man*/Py*.gz
 
 %ldconfig_scriptlets -n python3-ldb
 #endif with python
 %endif
 
 %changelog
+* Tue May 11 2021 Andreas Schneider <asn@redhat.com> - 2.3.0-1
+- resolves: rhbz#1945021 - Update to version 2.3.0
+- resolves: rhbz#1897082 - Fix libldb tests on aarch64
+
 * Wed Mar 24 2021 Andreas Schneider <asn@redhat.com> - 2.2.0-2
-* resolves: rhbz#1941515 - Fixed CVE-2021-20277
+* resolves: rhbz#1941516 - Fixed CVE-2021-20277
 
 * Mon Nov 9 2020 Isaac Boukris <iboukris@redhat.com> - 2.2.0-1
 - Resolves: rhbz#1878114 - Rebase libldb to the version required by Samba
