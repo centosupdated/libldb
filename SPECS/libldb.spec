@@ -1,7 +1,7 @@
 %if ((0%{?fedora} || 0%{?rhel} > 7 || 0%{?epel} > 6))
 
 # lmdb is not supported on 32 bit architectures
-%ifarch aarch64 s390x x86_64
+%ifarch aarch64 ppc64le s390x x86_64
 %bcond_without lmdb
 %else
 %bcond_with lmdb
@@ -25,7 +25,7 @@
 
 Name: libldb
 Version: 2.3.0
-Release: 1%{?dist}
+Release: 2%{?dist}
 Summary: A schema-less, ldap like, API and database
 Requires: libtalloc%{?_isa} >= %{talloc_version}
 Requires: libtdb%{?_isa} >= %{tdb_version}
@@ -42,6 +42,7 @@ Source3: fixed-guidindexpackv1.ldb
 
 # Patches
 Patch0001: 0001-PATCH-wafsamba-Fix-few-SyntaxWarnings-caused-by-regu.patch
+# https://gitlab.com/samba-team/samba/-/merge_requests/1920
 Patch0002: ldb-2.3.0-fix-tests-on-aarch64.patch
 
 BuildRequires: gcc
@@ -229,6 +230,9 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %endif
 
 %changelog
+* Tue May 25 2021 Andreas Schneider <asn@redhat.com> - 2.3.0-2
+- related: rhbz#1897082 - Fix libldb tests on ppc64le
+
 * Tue May 11 2021 Andreas Schneider <asn@redhat.com> - 2.3.0-1
 - resolves: rhbz#1945021 - Update to version 2.3.0
 - resolves: rhbz#1897082 - Fix libldb tests on aarch64
