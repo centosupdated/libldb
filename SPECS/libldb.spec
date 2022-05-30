@@ -20,11 +20,11 @@
 %endif
 
 %global talloc_version 2.3.3
-%global tdb_version 1.4.4
+%global tdb_version 1.4.6
 %global tevent_version 0.11.0
 
 Name: libldb
-Version: 2.4.1
+Version: 2.5.0
 Release: 1%{?dist}
 Summary: A schema-less, ldap like, API and database
 Requires: libtalloc%{?_isa} >= %{talloc_version}
@@ -222,6 +222,9 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %endif
 
 %changelog
+* Mon May 02 2022 Pavel Filipenský <pfilipen@redhat.com> - 2.5.0-1
+- resolves: rhbz#2077484 - Rebase to version 2.5.0
+
 * Thu Nov 25 2021 Pavel Filipenský <pfilipen@redhat.com> - 2.4.1-1
 - resolves: rhbz#2013605 - Rebase to version 2.4.1
 
