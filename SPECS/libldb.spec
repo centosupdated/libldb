@@ -19,12 +19,12 @@
 %bcond_with python3
 %endif
 
-%global talloc_version 2.3.3
-%global tdb_version 1.4.6
-%global tevent_version 0.11.0
+%global talloc_version 2.3.4
+%global tdb_version 1.4.7
+%global tevent_version 0.13.0
 
 Name: libldb
-Version: 2.5.2
+Version: 2.6.1
 Release: 1%{?dist}
 Summary: A schema-less, ldap like, API and database
 Requires: libtalloc%{?_isa} >= %{talloc_version}
@@ -222,6 +222,9 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man3/_*
 %endif
 
 %changelog
+* Fri Oct 21 2022 Andreas Schneider <asn@redhat.com> - 2.6.1-1
+- resolves: rhbz#2131995 - Rebase to version 2.6.1
+
 * Wed Jul 27 2022 Andreas Schneider <asn@redhat.com> - 2.5.2-1
 - Rebase to version 2.5.2
 - resolves: rhbz#2109017 - Fix CVE-2022-32746
